@@ -1,11 +1,15 @@
 # Filament Rack
 
+<!-- pages-link:start -->
+## [Choose parts and download print files](https://roel-v.github.io/FilamentRack/)
+<!-- pages-link:end -->
+
+> [!TIP]
+> **Like this design? [Boost GraysonTidbury on MakerWorld](https://makerworld.com/en/models/2503010-perfect-filament-storage#profileId-2751698)**
+> Grayson designed the original rack and did most of the work!
+
 Stackable storage for filament spools and boxes. Print one, two or three bays in a single piece, with rounded or
 chamfered edges.
-
-<!-- pages-link:start -->
-The online configuration guide has not been published yet.
-<!-- pages-link:end -->
 
 The guide shows the parts, assembly choices, filament estimates and print times. Its download selector supplies the
 bottom, middle, top, standalone part and clips for each kit.
