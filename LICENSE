@@ -1,0 +1,42 @@
+Filament Rack
+
+Design and meshes
+
+The models/ directory, bundled common SCAD helpers, generated STL files
+and design illustrations are
+licensed under Creative Commons Attribution-NonCommercial 4.0 International.
+https://creativecommons.org/licenses/by-nc/4.0/
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Adapted by Roel Vanhout from Perfect Filament Storage by GraysonTidbury
+https://makerworld.com/en/models/2503010-perfect-filament-storage#profileId-2751698
+Changes include a parametric reconstruction, configurable bays, edge options,
+joining features and label recesses. Keep the credit, source and license
+links, indicate modifications and use the design only for noncommercial
+purposes under this license.
+
+Third-party dependencies retain their own licenses. The source bundle
+includes the BOSL2 BSD 2-Clause notice in dependencies/BOSL2-master/LICENSE.
+Bambu Studio and its presets are supplied separately by the builder.
+
+MIT License for the project's Python tools, tests and website code
+
+Copyright (c) 2026 Roel Vanhout
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,22 @@
+{
+  "schema": "filament-rack-definition-v1",
+  "family": "filament-rack",
+  "nominal_label_defaults": {
+    "label_position": "none",
+    "label_face_height": 20,
+    "label_width": 50,
+    "label_height": 12,
+    "label_recess_depth": 0.6,
+    "label_face_thickness": 3
+  },
+  "profiles": ["minimal", "fuller"],
+  "profile_overrides": {"brim_type": "no_brim", "brim_width": "0"},
+  "presets": {
+    "recommended": {"orientations": ["vertical", "horizontal"], "styles": ["round", "chamfer"], "bays": [1, 2, 3], "assemblies": ["clips", "shared_wall", "full_frames"], "label_examples": true},
+    "smoke": {"orientations": ["vertical"], "styles": ["chamfer"], "bays": [1], "assemblies": ["clips"], "label_examples": false}
+  },
+  "estimate_placement": {"front_reservation_mm": 28, "clearance_mm": 0.05, "purpose": "Single-part comparison estimates. Runtime flow-calibration clearance and physical adhesion are not established; no printer jobs are distributed."},
+  "render": {"projection": "orthographic", "camera": "0,0,0,64,0,28,1000", "size": [1200, 920], "colorscheme": "Tomorrow"},
+  "publication": "disabled-local-only",
+  "allow_unavailable_estimates": true
+}

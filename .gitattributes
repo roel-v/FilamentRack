@@ -1,0 +1,4 @@
+# Use the same source text on Windows and Linux.
+* text eol=lf
+# Preserve locked helper bytes.
+build/_support/** -text whitespace=cr-at-eol

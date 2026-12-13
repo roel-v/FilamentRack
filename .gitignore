@@ -1,0 +1,5 @@
+/profiles/
+.artifacts/
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,138 @@
+// SCADMaxx entry point. Geometry and output IDs are shared with filament_rack.scad.
+include <lib/filament-rack/customizer.scad>
+
+@{group: "Output", description: "Part or assembly",
+  range: [["filament_rack_body","(Print) Rack"],
+          ["filament_rack_inside_round","(Print) Rack - matched window rounds"],
+          ["filament_rack_side_round_test","(Test) Braced full-height side - matched window rounds"],
+          ["filament_rack_joint_lip_test","(Test) Shared-wall joint - integral lip"],
+          ["filament_rack_joint_socket_test","(Test) Shared-wall joint - receiving pocket"],
+          ["filament_rack_joint_pair_test","(Test) Shared-wall joint - print pair"],
+          ["filament_rack_joint_fit_view","(View) Shared-wall joint - fitted pair"],
+          ["filament_rack_shared_row","(View) Shared-wall row - starter and extension"],
+          ["filament_rack_clip","(Print) Side snap clip"],
+          ["filament_rack_assembly","(View) Original rack assembly"]]}
+$content_selected="filament_rack_body";
+@{group: "Output", description: "Rack position", range: [["top","Top"],["middle","Middle"],["bottom","Bottom"],["single","Single - no stacking connectors"]],
+  hidden: !rack_ui_variant($content_selected)}
+variant="middle";
+@{group: "Output", description: "Bays fused into one block", range: [1,2,3],
+  hidden: !rack_ui_rack($content_selected) && $content_selected!="filament_rack_shared_row"}
+bay_count=1;
+@{group: "Output", description: "Decorative seams between bays on a finished top or standalone roof",
+  hidden: !rack_ui_roof($content_selected,variant) || $content_selected=="filament_rack_assembly" || bay_count<2 || !finish_edges || edge_size<=0}
+virtual_top_grooves=false;
+
+@{group: "Preview", description: "Faster previews; final renders and exports retain full detail"}
+fast_preview=true;
+
+@{group: "Side connections", description: "How neighbouring blocks join",
+  range: [["standalone","Standalone - both end walls"],["starter","Starter - both end walls, recesses"],
+          ["linked","Connecting - both end walls, lips and recesses"],["extension","Extension - open left end, lips and recesses"]],
+  hidden: !rack_ui_rack($content_selected)}
+side_layout="standalone";
+@{group: "Side connections", description: "Joint clearance per face (mm)", range: [0:0.05:0.4],
+  hidden: !rack_ui_connected($content_selected,side_layout)}
+side_clearance=.2;
+@{group: "Side connections", description: "Lip projection (mm); use the same value on mating blocks", range: [4:0.5:6],
+  hidden: !rack_ui_connected($content_selected,side_layout)}
+side_projection=4;
+@{group: "Side connections", description: "Reinforce the lips and receiving pockets with local perimeter channels",
+  hidden: !rack_ui_connected($content_selected,side_layout)}
+side_reinforcement=true;
+
+@{group: "Body dimensions", description: "Bay width (mm)", hidden: !rack_ui_body($content_selected)}
+rack_width=84.2;
+@{group: "Body dimensions", description: "Rack height (mm)", hidden: !rack_ui_body($content_selected)}
+rack_height=220;
+@{group: "Body dimensions", description: "Rack depth (mm)", hidden: !rack_ui_body($content_selected)}
+rack_depth=219;
+@{group: "Body dimensions", description: "Side frame thickness (mm)", hidden: !rack_ui_body($content_selected)}
+side_thickness=6.5;
+@{group: "Body dimensions", description: "Shelf thickness (mm)", hidden: !rack_ui_body($content_selected)}
+shelf_thickness=5;
+@{group: "Body dimensions", description: "Back thickness (mm)", hidden: !rack_ui_body($content_selected)}
+back_thickness=10;
+@{group: "Body dimensions", description: "Side rail width (mm)", hidden: !rack_ui_body($content_selected)}
+side_rail=15;
+@{group: "Body dimensions", description: "Back rail width (mm)", hidden: !rack_ui_body($content_selected)}
+back_rail=20;
+@{group: "Body dimensions", description: "Spine width (mm); also sets the separate clip's reach",
+  hidden: !rack_ui_body($content_selected) && $content_selected!="filament_rack_clip"}
+spine_width=24;
+@{group: "Body dimensions", description: "Arm width (mm)", hidden: !rack_ui_body($content_selected)}
+arm_width=24;
+@{group: "Body dimensions", description: "Arm angle (degrees)", hidden: !rack_ui_body($content_selected)}
+arm_angle=38;
+
+@{group: "Stacking", description: "Matching 45-degree lead-ins on the stacking feet",
+  hidden: !rack_ui_feet($content_selected,variant)}
+stack_foot_lead_in=true;
+@{group: "Stacking", description: "Use the same lean on mating blocks", range: [[0,"Horizontal - no offset"],[5,"Vertical - original lean"]],
+  hidden: !rack_ui_body($content_selected)}
+stack_lean=5;
+@{group: "Stacking", description: "Level the base of a leaning bottom or standalone rack",
+  hidden: !rack_ui_base($content_selected,variant) || stack_lean==0}
+level_bottom=true;
+
+@{group: "Edge finishing", description: "Apply the second pass of rounding or chamfers", hidden: !rack_ui_body($content_selected)}
+finish_edges=true;
+@{group: "Edge finishing", description: "Outside edge style", range: [["round","Round"],["chamfer","Chamfer"]],
+  hidden: !rack_ui_body($content_selected) || !finish_edges || $content_selected=="filament_rack_inside_round"}
+edge_style="round";
+@{group: "Edge finishing", description: "Outside edge size (mm); also sets clearance for a connected roof lip", step: 0.1,
+  hidden: !rack_ui_body($content_selected) || (!finish_edges && !(rack_ui_connected($content_selected,side_layout) && rack_ui_roof($content_selected,variant)))}
+edge_size=2;
+@{group: "Edge finishing", description: "Inside chamfer (mm); set to zero to choose inside rounding", step: 0.1,
+  hidden: !rack_ui_body($content_selected) || !finish_edges || $content_selected=="filament_rack_inside_round" || inside_round>0}
+inside_bevel=0;
+@{group: "Edge finishing", description: "Inside round (mm); set to zero to choose an inside chamfer", step: 0.1,
+  hidden: !rack_ui_body($content_selected) || !finish_edges || $content_selected=="filament_rack_inside_round" || inside_bevel>0}
+inside_round=0;
+
+@{group: "Labels", description: "One label recess per bay; bottom/top become the side positions in horizontal use",
+  range: [["none","Off"],["bottom","Bottom"],["top","Top"]], hidden: !rack_ui_body($content_selected)}
+label_position="none";
+@{group: "Labels", description: "Flat face height above the finished shelf corner (mm)", step: 0.5,
+  hidden: !rack_ui_body($content_selected) || label_position=="none"}
+label_face_height=20;
+@{group: "Labels", description: "Label recess width (mm)", step: 0.5,
+  hidden: !rack_ui_body($content_selected) || label_position=="none"}
+label_width=50;
+@{group: "Labels", description: "Label recess height (mm)", step: 0.5,
+  hidden: !rack_ui_body($content_selected) || label_position=="none"}
+label_height=12;
+@{group: "Labels", description: "Label recess depth (mm)", step: 0.1,
+  hidden: !rack_ui_body($content_selected) || label_position=="none"}
+label_recess_depth=.6;
+@{group: "Labels", description: "Face thickness including the recess (mm); rear support is 45 degrees", step: 0.1,
+  hidden: !rack_ui_body($content_selected) || label_position=="none"}
+label_face_thickness=3;
+
+@{group: "Material study", description: "Inside side-to-shelf junction fillet radius (mm)", step: 0.1,
+  hidden: !rack_ui_body($content_selected)}
+junction_radius=0;
+@{group: "Material study", description: "Local perimeter channels; requires the default body dimensions",
+  range: [["none","Plain"],["junctions","M1 - junctions and connectors"],["faces","M2 - M1 plus broad faces"]],
+  hidden: !rack_ui_body($content_selected)}
+micro_features="none";
+
+@{group: "Side coupon", description: "Shelf return width inward from the tested side (mm)",
+  hidden: $content_selected!="filament_rack_side_round_test"}
+coupon_return_width=30;
+@{group: "Side coupon", description: "Bed-contact back remnant thickness (mm)", step: 0.2,
+  hidden: $content_selected!="filament_rack_side_round_test"}
+coupon_bed_thickness=1.2;
+
+@{group: "Joint coupon", description: "Receiving pocket clearance per face (mm)", range: [0:0.05:0.4],
+  hidden: !rack_ui_joint($content_selected) || $content_selected=="filament_rack_joint_lip_test"}
+joint_clearance=.2;
+@{group: "Joint coupon", description: "Lip and pocket projection (mm)", range: [4:0.5:6],
+  hidden: !rack_ui_joint($content_selected)}
+joint_projection=4;
+@{group: "Joint coupon", description: "Local perimeter reinforcement of the joint",
+  hidden: !rack_ui_joint($content_selected)}
+joint_reinforcement=true;
+
+/* [Hidden] */
+include <lib/filament-rack/scene.scad>
