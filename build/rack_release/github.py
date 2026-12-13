@@ -54,7 +54,7 @@ class GitHub:
         elif data is not None:
             headers['Content-Type'] = 'application/octet-stream'
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
-        return self.opener.open(request, timeout=120)
+        return self.opener.open(request, timeout=2400 if parsed.hostname == "uploads.github.com" else 120)
 
     def json(self, method, path, data=None, missing=False):
         try:

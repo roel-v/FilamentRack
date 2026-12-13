@@ -131,47 +131,76 @@ class AssemblyKit:
             Prebuild(self.orientation, self.style, self.bays, role, layout,
                      self.reinforcement).specification.name
             for role in ROLES for layout in ASSEMBLIES[self.assembly]
-        ) + (CLIP.name,))
+        ) + ((CLIP.name,) if self.assembly == "clips" else ()))
 
     def instructions(self) -> str:
-        connection = {
-            "clips": "Use Standalone blocks with both end frames. Print separate clips to join neighbours.",
-            "shared_wall": "Start each chain with one Starter; continue with Extensions sharing the preceding frame.",
-            "full_frames": "Start each chain with one Starter; continue with Linked (Connecting) blocks retaining both end frames.",
-        }[self.assembly]
-        positions = (
-            "For one level, use Single. For two or more levels, use Bottom, repeat Middle as needed, then Top."
-            if self.orientation == "vertical" else
-            "For one column, use Single. For two or more columns (as viewed in the concept renders), "
-            "use Bottom at the right, Middle for interior columns, and Top at the left. Bays run up each column."
-        )
-        clip_note = (
-            "The included clip fits the Standalone blocks in this kit."
-            if self.assembly == "clips" else
-            "The included clip is a common accessory for separately printed Standalone blocks. "
-            "It does not fit the integral-joint layouts in this kit, which omit clip pockets. "
-            "Use their lips for alignment and gluing; they are not a press fit."
-        )
-        return (
-            f"# Filament Rack kit: {self.orientation}, {self.style}, {self.bays} bay(s), "
-            f"{self.assembly}, {self.reinforcement.upper()}\n\n"
-            f"{connection}\n\n{positions}\n\n"
-            "Print each required part as many times as your arrangement needs. "
-            "Single is the no-stacking-connectors position; Standalone is the independent side layout.\n\n"
-            "Repeat bay groupings and side layouts across mating levels/columns so the tracks align. "
-            "Keep orientation, edge treatment and lip dimensions consistent between mating blocks. "
-            "Lips use 6 mm projection and 0.1 mm clearance per face.\n\n"
-            f"{clip_note}\n\n"
-            "These STLs retain their back-down print pose. This kit contains geometry, not sliced G-code "
-            "or a material profile. Body microfeatures do not set slicer wall count or infill. "
-            "Loaded assembly strength and adhesive performance have not been measured.\n\n"
-            "Design ancestry: native parametric reconstruction of Perfect Filament Storage by GraysonTidbury. "
-            "https://makerworld.com/en/models/2503010-perfect-filament-storage#profileId-2751698\n"
-            "Adapted by Roel Vanhout with configurable bays, edges and joints. STLs licensed under "
-            "CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/ (noncommercial use only).\n"
-            "Source design ID: USb9b2d4725b5607. Source Starter_Set.3mf SHA-256: "
-            "ffb512847c121b9727a9e4f3ca128417a0af3eec22cc52fac74f3b6b23a46a7f.\n"
-        )
+        upright = self.orientation == "vertical"
+        clips = self.assembly == "clips"
+        shared = self.assembly == "shared_wall"
+        group = "row" if upright else "column"
+        first, last = ("bottom", "top") if upright else ("right", "left")
+        direction = "left to right" if upright else "bottom to top"
+        method = {"clips": "Removable clips", "shared_wall": "Glue with shared walls",
+                  "full_frames": "Glue with full frames"}[self.assembly]
+        layouts = ASSEMBLIES[self.assembly]
+        join = ("Use Standalone for every block. Print one clip for each join between blocks "
+                f"in the same {group}. A single block needs no clip." if clips else
+                f"Start each {group} with one Starter. Add one {layouts[1].title()} for every "
+                "additional block. " + ("Each Extension shares the previous block's end wall. "
+                if shared else "Each Linked block keeps both end walls. ") +
+                "Dry-fit the lips in the matching recesses before gluing. No clips are needed.")
+        rows = []
+        for role, where in [("single", f"Only {group}"), ("bottom", f"{first.title()} {group}"),
+                            ("middle", f"Each inner {group}"), ("top", f"{last.title()} {group}")]:
+            for layout in layouts:
+                name = Prebuild(self.orientation, self.style, self.bays, role, layout,
+                                self.reinforcement).specification.name
+                count = {"standalone": "B", "starter": "1", "linked": "B − 1", "extension": "B − 1"}[layout]
+                rows.append(f"| {where} | {count} | `{name}.stl` |")
+        if clips:
+            rows.append(f"| Each {group} | B − 1 | `{CLIP.name}.stl` |")
+        example = ("2 Bottom Standalone, 2 Middle Standalone, 2 Top Standalone and 3 clips" if clips else
+                   ", ".join(f"1 {part} Starter and 1 {part} {layouts[1].title()}"
+                             for part in ("Bottom", "Middle", "Top")))
+        edge = "Rounded" if self.style == "round" else "Chamfered"
+        return f"""# {self.bays}-bay block · {self.orientation.title()} · {edge} edges
+
+{method} · {self.reinforcement.upper()}
+
+Each block holds {self.bays} {"spool" if self.bays == 1 else "spools"}. Keep the STL in its supplied
+print orientation, with the back on the bed. Slice it for your printer and check clearance first.
+
+## Choose the files to print
+
+Use the same number of blocks in every {group}. Call that number **B**.
+Build each {group} from {direction}, looking at the front of the rack.
+
+{join}
+
+- One {group} only — use Single.
+- Two {group}s — use Bottom at the {first} and Top at the {last}.
+- Three or more — add one Middle {group} for every {group} between them.
+
+Print only the rows that apply. Skip any file with a count of zero.
+
+| Position | Copies per {group} | File |
+| --- | ---: | --- |
+{chr(10).join(rows)}
+
+## Example for {6 * self.bays} spools
+
+For three {group}s of two blocks each, print {example}.
+
+Line up the dividers and slide the stacking feet into the matching slots between {group}s.
+Keep the same bay count and joining method throughout. Test the fit before printing multiples.
+Load capacity has not been tested.
+
+## Credits
+
+Adapted by Roel Vanhout from [Perfect Filament Storage by GraysonTidbury](https://makerworld.com/en/models/2503010-perfect-filament-storage#profileId-2751698).
+The parametric design adds configurable bays, edges and joints.
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) · Noncommercial use only.
+"""
 
 
 KITS = tuple(AssemblyKit(*values) for values in itertools.product(
@@ -180,7 +209,7 @@ KITS = tuple(AssemblyKit(*values) for values in itertools.product(
 
 
 def complete_kits(declaration: BuildDeclaration) -> tuple[AssemblyKit, ...]:
-    """Only offer kits containing all four positions, both mates and the clip."""
+    """Only offer kits containing all four positions, the matching layouts and any required clip."""
     selected = {spec.name for spec in declaration.specifications}
     return tuple(kit for kit in KITS if set(kit.build_set.members) <= selected)
 
@@ -189,7 +218,7 @@ def package_kits(kits: tuple[AssemblyKit, ...], record: dict, directory: Path,
                  current_sources: dict[str, str]) -> tuple[Path, ...]:
     """Package only recorded, current exports; refuse missing or altered inputs."""
     if not kits:
-        raise ValueError("No complete kits selected: include all positions, the matching side layouts and clip")
+        raise ValueError("No complete kits selected: include all positions, the matching side layouts and any required clip")
     if record.get("status") != "exported" or record.get("schema") != "filament-rack-prebuilds-v1":
         raise ValueError("ZIP packaging requires a successful export manifest")
     if record.get("repository_source_sha256") != current_sources:
@@ -320,7 +349,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.assembly:
         if (tuple(args.role) != ROLES or tuple(args.layout) != LAYOUTS or args.no_clip):
-            parser.error("--assembly supplies all positions, mating layouts and clip; omit --role/--layout/--no-clip")
+            parser.error("--assembly supplies all positions, mating layouts and any required clip; omit --role/--layout/--no-clip")
         if len(set(args.assembly)) != len(args.assembly):
             parser.error("Select each assembly once")
         args.layout = tuple(layout for layout in LAYOUTS
@@ -330,9 +359,10 @@ def main() -> None:
                                 roles=args.role, layouts=args.layout, reinforcements=args.reinforcement)
     except ValueError as error:
         parser.error(str(error))
-    declaration = selected_declaration(items, not args.no_clip)
+    include_clip = not args.no_clip and "standalone" in args.layout
+    declaration = selected_declaration(items, include_clip)
     kits = complete_kits(declaration)
-    print(f"{len(items)} racks + {0 if args.no_clip else 1} clip; reinforcement: {', '.join(args.reinforcement)}")
+    print(f"{len(items)} racks + {int(include_clip)} clip; reinforcement: {', '.join(args.reinforcement)}")
     for spec in declaration.specifications:
         print(output_path(args.output_directory, spec.artifact_id, spec.artifact).name)
     print(f"{len(kits)} complete ZIP kits")

@@ -11,12 +11,15 @@
 Stackable storage for filament spools and boxes. Print one, two or three bays in a single piece, with rounded or
 chamfered edges.
 
-The guide shows the parts, assembly choices, filament estimates and print times. Its download selector supplies the
-bottom, middle, top, standalone part and clips for each kit.
+Choose how many blocks go across and how many rows to stack. The planner shows the assembled size,
+spool capacity, exact STL files and number of copies to print. Download individual parts or the whole kit.
+
+For example, choose upright spools, two bays per block, two blocks across and three rows high.
+With removable clips, that holds 12 spools. Print two Bottom, two Middle, two Top and three clips.
 
 - Use separate clips to keep blocks removable.
 - Use shared-wall parts to save filament; glue their joining lips.
-- For horizontal storage, set the stack lean to zero.
+- Choose flat storage for spools lying on their sides. Those STLs already have zero lean.
 - Labels are optional, with one recess per bay.
 
 For custom sizes, open [filament_rack.scad](models/filament_rack.scad) in OpenSCAD. The source download includes the

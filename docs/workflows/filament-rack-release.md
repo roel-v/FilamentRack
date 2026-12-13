@@ -25,6 +25,11 @@ filenames to the HTML. Label-free IDs cannot be silently reused for labeled preb
 - `smoke`: one vertical chamfered one-bay clip kit; five distributed STLs; nine total meshes; ten previews;
   sixteen actual comparison slices. This is a small end-to-end rehearsal, not the complete catalog.
 
+The planner assumes a rectangular array of identical bay counts. Upright racks join along rows,
+flat racks along columns. Each join takes one clip or one additional glued block.
+Clip ZIPs contain four positions and the clip. Glue ZIPs contain four positions for each of two
+layouts, with no clip. Only required files appear in the calculated list.
+
 Counts are calculated by the command. The figures above document the initial definition, not a second matrix.
 
 ## Reference environment and paths
@@ -260,7 +265,7 @@ is explicit. The landing-page index is `releases.json`, generated during deploym
 Tests cover cache corruption/input changes/interruption, workspace concurrency, deterministic archives, missing cells,
 kit/individual differences, source and link coverage, version mismatch, publication blocking, and local Pages-failure
 recovery. End-to-end rehearsal uses real OpenSCAD and Bambu, not fixture values. Review the generated selector, mobile
-layout, role/profile tables, labels, image enlargement and local downloads when changing UI or matrix semantics.
+layout, calculated parts lists, profile totals, labels, image enlargement and local downloads when changing UI or matrix semantics.
 The opt-in browser command uses an isolated headless profile on D: for interaction verification and exact desktop/mobile
 viewport screenshots. It does not modify ordinary browser settings or suppress automation warnings. Its pinned
 `websocket-client` development dependency supplies the standard DevTools protocol connection used for viewport capture.

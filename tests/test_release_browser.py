@@ -29,7 +29,7 @@ def main():
     root=preview(args.bundle,args.work_root,extract_only=True)
     kit=manifest['kits'][0]['id']+'.zip'
     expected=next(f for f in manifest['files'] if f['path']=='assets/'+kit)
-    data={'kits':len(manifest['kits']),'download':expected,'first_orientation':manifest['kits'][0]['orientation']}
+    data={'kits':len(manifest['kits']),'download':expected,'matrix':manifest['kits']}
     probe='''<!doctype html><meta charset="utf-8"><iframe id="app" width="1280" height="900"></iframe><pre id="result">RUNNING</pre><script>
 const expected=__EXPECTED__;
 document.getElementById('app').onload=async()=>{const results=[];try{
@@ -37,12 +37,50 @@ document.getElementById('app').onload=async()=>{const results=[];try{
  function mark(progress){fetch('/__result',{method:'POST',body:JSON.stringify({progress})});}mark('app loaded');
  function check(value,label){if(!value)throw Error(label);results.push(label);}
  check(d.querySelectorAll('.kit').length===expected.kits,'declared kit count');
- check([...d.querySelectorAll('.estimates td')].every(cell=>!cell.textContent.includes('Missing estimate')),'no missing estimate cells');
- for(const role of ['top','bottom','single','middle']){d.getElementById('role').value=role;d.getElementById('role').dispatchEvent(new w.Event('change'));check(d.querySelector('.estimates caption').textContent.includes(role),'position '+role);}
- for(const id of ['orientation','style','bays','assembly']){const control=d.getElementById(id);if(control.options.length>1){control.value=control.options[1].value;control.dispatchEvent(new w.Event('change'));const visible=[...d.querySelectorAll('.kit')].filter(k=>!k.hidden);check(visible.length>0&&visible.every(k=>k.dataset[id]===control.value),'filter '+id);d.getElementById('reset').click();}}
- check([...d.querySelectorAll('.kit')].every(k=>!k.hidden),'reset');
- d.querySelector('.kit .zoom').click();check(d.getElementById('lightbox').open,'image opens');d.getElementById('close').click();check(!d.getElementById('lightbox').open,'image closes');
- mark('roles, filters and lightbox passed');const images=[...d.querySelectorAll('.zoom img')];check(images[0].complete&&images[0].naturalWidth>0,'visible model image decoded');for(const img of images){const r=await fetch(img.src),bytes=new Uint8Array(await r.arrayBuffer());check(r.ok&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71,'preview PNG served: '+img.src.split('/').pop());}mark('images checked');
+ const byId=id=>d.getElementById(id);
+ function set(id,value){const input=byId(id);input.value=value;input.dispatchEvent(new w.Event('input'));}
+ const active=()=>d.querySelector('.kit:not([hidden])');
+ const counts=()=>Object.fromEntries([...d.querySelectorAll('.part')].map(p=>[p.dataset.key,+p.dataset.count]));
+ check(active() && byId('list').textContent.includes('.stl'),'default plan');
+ await active().querySelector('img').decode();
+ active().querySelector('.zoom').click();check(byId('lightbox').open,'zoom');byId('close').click();
+ check(!byId('lightbox').open,'close');
+ if(expected.kits===36){
+   check(byId('size').textContent.includes('12 spools') && byId('size').textContent.includes('324 mm wide'),'12-spool default size');
+   check(counts().clip===3 && counts().middle_standalone===2,'default parts');
+   d.querySelector('input[value="shared_wall"]').click();
+   check(byId('size').textContent.includes('318 mm wide') && !counts().clip,'shared wall saves space');
+   set('orientation','horizontal');
+   check(byId('size').textContent.includes('440 mm wide') && counts().bottom_extension===2,'horizontal assembly');
+ }
+ set('cols',0);check(byId('plan').hidden,'invalid layout');set('cols',2);
+ for(const k of expected.matrix){
+   for(const id of ['orientation','style','bays']) set(id,k[id]);
+   d.querySelector('input[value="'+k.assembly+'"]').click();
+   check(active().id===k.id && d.querySelectorAll('.kit:not([hidden])').length===1,'selected '+k.id);
+   for(const [x,y] of [[1,1],[1,2],[2,1],[2,3],[4,2],[3,4]]){
+     set('cols',x);set('rows',y);
+     const want={},flat=k.orientation==='horizontal';
+     for(let i=0;i<x;i++) for(let j=0;j<y;j++){
+       const pos=flat?x-i-1:j, n=flat?x:y, along=flat?j:i;
+       const role=n===1?'single':pos===0?'bottom':pos===n-1?'top':'middle';
+       const layout=k.assembly==='clips'?'standalone':along===0?'starter':k.assembly==='shared_wall'?'extension':'linked';
+       const key=role+'_'+layout;
+       want[key]=(want[key]||0)+1;
+       if(along && k.assembly==='clips') want.clip=(want.clip||0)+1;
+     }
+     const got=counts();
+     if(Object.keys(got).length!==Object.keys(want).length||Object.keys(want).some(key=>got[key]!==want[key])) throw Error('wrong counts '+k.id+' '+x+'x'+y);
+     for(const a of d.querySelectorAll('.part a')){
+       const name=a.getAttribute('href').split('/').pop().slice(0,-4);
+       if(!k.members.includes(name)||!name.includes(a.closest('.part').dataset.key))throw Error('part mismatch '+name);
+     }
+     if(!byId('size').textContent.startsWith((x*y*k.bays)+' spool'))throw Error('capacity');
+     if((!flat && k.bays===3)!==byId('totals').textContent.includes('clearance'))throw Error('placement');
+   }
+ }
+ mark('checked every kit and quantity');
+ const images=[...d.querySelectorAll('.zoom img')];for(const img of images){const r=await fetch(img.src),bytes=new Uint8Array(await r.arrayBuffer());check(r.ok&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71,'PNG '+img.alt);}mark('images checked');
  const response=await fetch('/'+expected.download.path),body=await response.arrayBuffer();check(response.ok&&body.byteLength===expected.download.bytes,'kit download bytes');const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',body))].map(v=>v.toString(16).padStart(2,'0')).join('');check(hash===expected.download.sha256,'kit download hash');
  document.getElementById('app').width=390;check(d.documentElement.scrollWidth<=400,'mobile layout fits viewport');
  document.getElementById('result').textContent='PASS '+JSON.stringify(results);
@@ -110,7 +148,7 @@ document.getElementById('app').src='/offline/index.html';
                 command('Page.navigate',{'url':base+'/offline/index.html'})
                 deadline=time.monotonic()+20
                 while time.monotonic()<deadline:
-                    ready=command('Runtime.evaluate',{'expression':'document.readyState==="complete" && !!document.querySelector(".kit") && document.querySelector(".kit img").complete','returnByValue':True})
+                    ready=command('Runtime.evaluate',{'expression':'document.readyState==="complete" && !!document.querySelector(".kit") && document.querySelector(".kit:not([hidden]) img")?.complete','returnByValue':True})
                     if ready.get('result',{}).get('value'):break
                     time.sleep(.1)
                 dimensions=command('Runtime.evaluate',{'expression':'({width:innerWidth,scroll:document.documentElement.scrollWidth})','returnByValue':True})['result']['value']
